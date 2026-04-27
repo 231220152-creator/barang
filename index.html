@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TP Platform - Toko Online</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh; 
+            padding: 20px;
+        }
+        .container { 
+            max-width: 1400px; 
+            margin: 0 auto; 
+            background: rgba(255,255,255,0.95); 
+            border-radius: 20px; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header { 
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); 
+            color: white; 
+            padding: 30px; 
+            text-align: center;
+        }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .table-container { padding: 30px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { 
+            padding: 20px 15px; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            text-align: left; 
+            font-weight: 600;
+        }
+        tr { transition: all 0.3s ease; }
+        tr:hover { 
+            background: linear-gradient(135deg, #f8f9ff 0%, #e8f4f8 100%); 
+            transform: translateY(-2px); 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        td { padding: 20px 15px; }
+        .harga { font-weight: bold; color: #2c5aa0; font-size: 1.1em; }
+        .status { 
+            padding: 8px 15px; 
+            border-radius: 25px; 
+            font-weight: 600; 
+            font-size: 0.9em;
+        }
+        .tersedia { background: #d4edda; color: #155724; }
+        .habis { background: #f8d7da; color: #721c24; }
+        .loading { text-align: center; padding: 60px; color: #666; }
+        .loading i { font-size: 3em; color: #4facfe; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-store-alt"></i> TP Platform Toko</h1>
+            <p>Data Real-time dari Server MySQL</p>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-hashtag"></i> ID</th>
+                        <th><i class="fas fa-box"></i> Nama Barang</th>
+                        <th><i class="fas fa-tag"></i> Kategori</th>
+                        <th><i class="fas fa-rupee-sign"></i> Harga</th>
+                        <th><i class="fas fa-boxes"></i> Stok</th>
+                        <th><i class="fas fa-circle-info"></i> Status</th>
+                    </tr>
+                </thead>
+                <tbody id="barangTable">
+                    <tr>
+                        <td colspan="6" class="loading">
+                            <i class="fas fa-spinner"></i><br>
+                            Memuat data barang...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async function() {
+            const tableBody = document.getElementById('barangTable');
+            
+            try {
+                console.log('🔄 Fetching data...');
+                const response = await fetch('./api/barang.php');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const barang = await response.json();
+                console.log('✅ Data:', barang);
+                
+                if (barang.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="6" class="loading"><i class="fas fa-inbox"></i> Tidak ada data</td></tr>';
+                    return;
+                }
+                
+                tableBody.innerHTML = barang.map(item => `
+                    <tr>
+                        <td>${item.id || '-'}</td>
+                        <td>${item.nama_barang || '-'}</td>
+                        <td>${item.kategori || '-'}</td>
+                        <td><span class="harga">Rp ${parseInt(item.harga || 0).toLocaleString('id-ID')}</span></td>
+                        <td>${item.stok || 0}</td>
+                        <td>
+                            <span class="status ${parseInt(item.stok || 0) > 0 ? 'tersedia' : 'habis'}">
+                                ${parseInt(item.stok || 0) > 0 ? 'Tersedia' : 'Habis'}
+                            </span>
+                        </td>
+                    </tr>
+                `).join('');
+                
+            } catch (error) {
+                console.error('❌ Error:', error);
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="color:#f44336;text-align:center;padding:40px">
+                            <i class="fas fa-exclamation-triangle" style="font-size:3em;margin-bottom:10px"></i><br>
+                            <strong>Gagal memuat data:</strong><br>
+                            <code style="background:#ffebee;padding:5px;border-radius:5px">${error.message}</code><br><br>
+                            <small>
+                                1. Cek XAMPP Apache jalan?<br>
+                                2. Cek file api/barang.php ada?<br>
+                                3. Test: http://localhost/TPplatfom/api/barang.php
+                            </small>
+                        </td>
+                    </tr>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
